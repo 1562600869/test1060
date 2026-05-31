@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>摩托艇俱乐部管理系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f7fa; }
+        .header { background: linear-gradient(135deg, #1e3c72, #2a5298); color: white; padding: 20px; text-align: center; }
+        .header h1 { font-size: 24px; }
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 20px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab { padding: 10px 20px; background: #e2e8f0; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; transition: all 0.3s; }
+        .tab.active { background: #2a5298; color: white; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .card { background: white; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .card h2 { font-size: 18px; color: #1e3c72; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #e2e8f0; }
+        .form-row { display: flex; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; }
+        .form-group { flex: 1; min-width: 150px; }
+        .form-group label { display: block; margin-bottom: 5px; font-size: 13px; color: #64748b; font-weight: 500; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+        .btn { padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+        .btn-primary { background: #2a5298; color: white; }
+        .btn-primary:hover { background: #1e3c72; }
+        .btn-danger { background: #dc2626; color: white; padding: 6px 12px; font-size: 12px; }
+        .btn-danger:hover { background: #b91c1c; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
+        th { background: #f8fafc; color: #475569; font-weight: 600; }
+        tr:hover { background: #f8fafc; }
+        .status { padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+        .status-可用 { background: #dcfce7; color: #166534; }
+        .status-使用中 { background: #fef3c7; color: #92400e; }
+        .status-维保 { background: #dbeafe; color: #1e40af; }
+        .status-停用 { background: #fee2e2; color: #991b1b; }
+        .empty { text-align: center; padding: 40px; color: #94a3b8; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🚤 摩托艇俱乐部管理系统</h1>
+    </div>
+    <div class="container">
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('motorboats')">摩托艇档案</button>
+            <button class="tab" onclick="switchTab('members')">会员档案</button>
+            <button class="tab" onclick="switchTab('reservations')">预约出行</button>
+            <button class="tab" onclick="switchTab('maintenance')">维保记录</button>
+        </div>
+
+        <div id="motorboats" class="tab-content active">
+            <div class="card">
+                <h2>添加摩托艇</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>艇名</label>
+                        <input type="text" id="boat-name">
+                    </div>
+                    <div class="form-group">
+                        <label>型号</label>
+                        <input type="text" id="boat-model">
+                    </div>
+                    <div class="form-group">
+                        <label>发动机马力</label>
+                        <input type="number" id="boat-horsepower">
+                    </div>
+                    <div class="form-group">
+                        <label>状态</label>
+                        <select id="boat-status">
+                            <option value="可用">可用</option>
+                            <option value="使用中">使用中</option>
+                            <option value="维保">维保</option>
+                            <option value="停用">停用</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="addMotorboat()">添加</button>
+            </div>
+            <div class="card">
+                <h2>摩托艇列表</h2>
+                <table id="motorboats-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>艇名</th>
+                            <th>型号</th>
+                            <th>马力</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="members" class="tab-content">
+            <div class="card">
+                <h2>添加会员</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>昵称</label>
+                        <input type="text" id="member-nickname">
+                    </div>
+                    <div class="form-group">
+                        <label>手机</label>
+                        <input type="text" id="member-phone">
+                    </div>
+                    <div class="form-group">
+                        <label>驾照类型</label>
+                        <select id="member-license">
+                            <option value="A类">A类</option>
+                            <option value="B类">B类</option>
+                            <option value="C类">C类</option>
+                            <option value="无证体验">无证体验</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="addMember()">添加</button>
+            </div>
+            <div class="card">
+                <h2>会员列表</h2>
+                <table id="members-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>昵称</th>
+                            <th>手机</th>
+                            <th>驾照类型</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="reservations" class="tab-content">
+            <div class="card">
+                <h2>新增预约</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>会员</label>
+                        <select id="reservation-member"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>摩托艇</label>
+                        <select id="reservation-boat"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>日期</label>
+                        <input type="date" id="reservation-date">
+                    </div>
+                    <div class="form-group">
+                        <label>开始时间</label>
+                        <input type="time" id="reservation-start">
+                    </div>
+                    <div class="form-group">
+                        <label>结束时间</label>
+                        <input type="time" id="reservation-end">
+                    </div>
+                    <div class="form-group">
+                        <label>用途</label>
+                        <select id="reservation-purpose">
+                            <option value="娱乐">娱乐</option>
+                            <option value="训练">训练</option>
+                            <option value="比赛">比赛</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="addReservation()">提交预约</button>
+            </div>
+            <div class="card">
+                <h2>预约列表</h2>
+                <table id="reservations-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>会员</th>
+                            <th>摩托艇</th>
+                            <th>日期</th>
+                            <th>时段</th>
+                            <th>用途</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="maintenance" class="tab-content">
+            <div class="card">
+                <h2>新增维保记录</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>摩托艇</label>
+                        <select id="maintenance-boat"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>维保类型</label>
+                        <select id="maintenance-type">
+                            <option value="日检">日检</option>
+                            <option value="月检">月检</option>
+                            <option value="大修">大修</option>
+                            <option value="故障维修">故障维修</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>日期</label>
+                        <input type="date" id="maintenance-date">
+                    </div>
+                    <div class="form-group">
+                        <label>费用（分）</label>
+                        <input type="number" id="maintenance-cost">
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="addMaintenance()">添加记录</button>
+            </div>
+            <div class="card">
+                <h2>维保记录列表</h2>
+                <table id="maintenance-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>摩托艇</th>
+                            <th>类型</th>
+                            <th>日期</th>
+                            <th>费用（元）</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3748/api';
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelector(`.tab[onclick="switchTab('${tabName}')"]`).classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        async function loadMotorboats() {
+            const res = await fetch(`${API_BASE}/motorboats`);
+            const data = await res.json();
+            const tbody = document.querySelector('#motorboats-table tbody');
+            tbody.innerHTML = '';
+            if (data.data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty">暂无数据</td></tr>';
+                return;
+            }
+            data.data.forEach(boat => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${boat.id}</td>
+                    <td>${boat.name}</td>
+                    <td>${boat.model}</td>
+                    <td>${boat.horsepower}</td>
+                    <td><span class="status status-${boat.status}">${boat.status}</span></td>
+                    <td><button class="btn btn-danger" onclick="deleteMotorboat(${boat.id})">删除</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+            updateBoatSelects();
+        }
+
+        async function addMotorboat() {
+            const name = document.getElementById('boat-name').value;
+            const model = document.getElementById('boat-model').value;
+            const horsepower = parseInt(document.getElementById('boat-horsepower').value);
+            const status = document.getElementById('boat-status').value;
+            if (!name || !model || !horsepower) return alert('请填写完整信息');
+            await fetch(`${API_BASE}/motorboats`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, model, horsepower, status })
+            });
+            document.getElementById('boat-name').value = '';
+            document.getElementById('boat-model').value = '';
+            document.getElementById('boat-horsepower').value = '';
+            loadMotorboats();
+        }
+
+        async function deleteMotorboat(id) {
+            if (!confirm('确认删除？')) return;
+            await fetch(`${API_BASE}/motorboats/${id}`, { method: 'DELETE' });
+            loadMotorboats();
+        }
+
+        async function loadMembers() {
+            const res = await fetch(`${API_BASE}/members`);
+            const data = await res.json();
+            const tbody = document.querySelector('#members-table tbody');
+            tbody.innerHTML = '';
+            if (data.data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="empty">暂无数据</td></tr>';
+                return;
+            }
+            data.data.forEach(member => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${member.id}</td>
+                    <td>${member.nickname}</td>
+                    <td>${member.phone}</td>
+                    <td>${member.license_type}</td>
+                    <td><button class="btn btn-danger" onclick="deleteMember(${member.id})">删除</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+            updateMemberSelect();
+        }
+
+        async function addMember() {
+            const nickname = document.getElementById('member-nickname').value;
+            const phone = document.getElementById('member-phone').value;
+            const license_type = document.getElementById('member-license').value;
+            if (!nickname || !phone) return alert('请填写完整信息');
+            await fetch(`${API_BASE}/members`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nickname, phone, license_type })
+            });
+            document.getElementById('member-nickname').value = '';
+            document.getElementById('member-phone').value = '';
+            loadMembers();
+        }
+
+        async function deleteMember(id) {
+            if (!confirm('确认删除？')) return;
+            await fetch(`${API_BASE}/members/${id}`, { method: 'DELETE' });
+            loadMembers();
+        }
+
+        async function updateMemberSelect() {
+            const res = await fetch(`${API_BASE}/members`);
+            const data = await res.json();
+            const select = document.getElementById('reservation-member');
+            select.innerHTML = data.data.map(m => `<option value="${m.id}">${m.nickname}</option>`).join('');
+        }
+
+        async function updateBoatSelects() {
+            const res = await fetch(`${API_BASE}/motorboats`);
+            const data = await res.json();
+            const options = data.data.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+            document.getElementById('reservation-boat').innerHTML = options;
+            document.getElementById('maintenance-boat').innerHTML = options;
+        }
+
+        async function loadReservations() {
+            const res = await fetch(`${API_BASE}/reservations`);
+            const data = await res.json();
+            const tbody = document.querySelector('#reservations-table tbody');
+            tbody.innerHTML = '';
+            if (data.data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="empty">暂无数据</td></tr>';
+                return;
+            }
+            data.data.forEach(r => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${r.id}</td>
+                    <td>${r.member_name}</td>
+                    <td>${r.boat_name}</td>
+                    <td>${r.date}</td>
+                    <td>${r.start_time} - ${r.end_time}</td>
+                    <td>${r.purpose}</td>
+                    <td><button class="btn btn-danger" onclick="deleteReservation(${r.id})">取消</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function addReservation() {
+            const member_id = parseInt(document.getElementById('reservation-member').value);
+            const motorboat_id = parseInt(document.getElementById('reservation-boat').value);
+            const date = document.getElementById('reservation-date').value;
+            const start_time = document.getElementById('reservation-start').value;
+            const end_time = document.getElementById('reservation-end').value;
+            const purpose = document.getElementById('reservation-purpose').value;
+            if (!member_id || !motorboat_id || !date || !start_time || !end_time) {
+                return alert('请填写完整信息');
+            }
+            const res = await fetch(`${API_BASE}/reservations`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ member_id, motorboat_id, date, start_time, end_time, purpose })
+            });
+            const result = await res.json();
+            if (!result.success) {
+                alert(result.error);
+            } else {
+                document.getElementById('reservation-date').value = '';
+                document.getElementById('reservation-start').value = '';
+                document.getElementById('reservation-end').value = '';
+                loadReservations();
+            }
+        }
+
+        async function deleteReservation(id) {
+            if (!confirm('确认取消预约？')) return;
+            await fetch(`${API_BASE}/reservations/${id}`, { method: 'DELETE' });
+            loadReservations();
+        }
+
+        async function loadMaintenance() {
+            const res = await fetch(`${API_BASE}/maintenance`);
+            const data = await res.json();
+            const tbody = document.querySelector('#maintenance-table tbody');
+            tbody.innerHTML = '';
+            if (data.data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty">暂无数据</td></tr>';
+                return;
+            }
+            data.data.forEach(m => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${m.id}</td>
+                    <td>${m.boat_name}</td>
+                    <td>${m.maintenance_type}</td>
+                    <td>${m.date}</td>
+                    <td>${(m.cost / 100).toFixed(2)}</td>
+                    <td><button class="btn btn-danger" onclick="deleteMaintenance(${m.id})">删除</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function addMaintenance() {
+            const motorboat_id = parseInt(document.getElementById('maintenance-boat').value);
+            const maintenance_type = document.getElementById('maintenance-type').value;
+            const date = document.getElementById('maintenance-date').value;
+            const cost = parseInt(document.getElementById('maintenance-cost').value);
+            if (!motorboat_id || !date || isNaN(cost)) {
+                return alert('请填写完整信息');
+            }
+            await fetch(`${API_BASE}/maintenance`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ motorboat_id, maintenance_type, date, cost })
+            });
+            document.getElementById('maintenance-date').value = '';
+            document.getElementById('maintenance-cost').value = '';
+            loadMaintenance();
+        }
+
+        async function deleteMaintenance(id) {
+            if (!confirm('确认删除？')) return;
+            await fetch(`${API_BASE}/maintenance/${id}`, { method: 'DELETE' });
+            loadMaintenance();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadMotorboats();
+            loadMembers();
+            loadReservations();
+            loadMaintenance();
+        });
+    </script>
+</body>
+</html>
